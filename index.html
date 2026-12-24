@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<title>ATD 台灣交流會｜活動報到系統</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  :root { --ok:#1a7f37; --warn:#b54708; --err:#b42318; --ink:#14213d; --brand:#c8102e; --mute:#6b7280; --line:#e5e7eb; --bg:#f4f5f8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--ink); color:#fff; padding:10px 16px; border-bottom:3px solid var(--brand); display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:5; }
+  header .brand { display:flex; align-items:center; gap:10px; } header .logo { background:var(--brand); color:#fff; font-weight:800; letter-spacing:1px; padding:3px 8px; border-radius:4px; font-size:15px; }
+  header .ttl { line-height:1.2; } header .ttl b { font-size:15px; display:block; } header .ttl span { font-size:12px; opacity:.7; } header small { opacity:.8; font-size:13px; }
+  nav { display:flex; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:48px; z-index:5; }
+  nav button { flex:1; border:0; background:none; padding:12px 0; font-size:15px; color:var(--mute); border-bottom:3px solid transparent; }
+  nav button.on { color:var(--ink); border-bottom-color:var(--brand); font-weight:600; }
+  main { padding:16px; max-width:560px; margin:auto; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:12px; }
+  label { display:block; font-size:13px; color:var(--mute); margin:10px 0 4px; }
+  input, select { width:100%; font-size:16px; padding:10px 12px; border:1px solid #cbd2d9; border-radius:8px; background:#fff; }
+  .btn { display:block; width:100%; border:0; border-radius:10px; padding:14px; font-size:16px; font-weight:600; background:var(--ink); color:#fff; margin-top:12px; }
+  .btn.sec { background:#fff; color:var(--ink); border:1px solid #cbd2d9; }
+  .btn:disabled { opacity:.5; }
+  #reader { width:100%; border-radius:12px; overflow:hidden; background:#000; min-height:240px; }
+  .result { border-radius:12px; padding:18px; margin-top:12px; color:#fff; }
+  .result.ok { background:var(--ok); } .result.warn { background:var(--warn); } .result.err { background:var(--err); }
+  .result .big { font-size:26px; font-weight:700; margin:2px 0 6px; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:99px; font-size:13px; margin:2px 4px 2px 0; background:rgba(255,255,255,.22); }
+  .pill.unpaid { background:#fff; color:var(--err); font-weight:700; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-top:1px solid var(--line); }
+  .row:first-child { border-top:0; }
+  .row .who b { font-size:16px; } .row .who div { font-size:13px; color:var(--mute); }
+  .row button { flex:none; border:0; border-radius:8px; padding:10px 14px; font-size:15px; background:var(--ink); color:#fff; }
+  .row .done { color:var(--ok); font-size:14px; flex:none; }
+  .tag-unpaid { color:var(--err); font-weight:700; }
+  .stat { display:flex; gap:12px; } .stat > div { flex:1; background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .stat .n { font-size:28px; font-weight:700; } .stat .l { font-size:13px; color:var(--mute); }
+  table { width:100%; border-collapse:collapse; font-size:14px; } th, td { padding:8px 4px; text-align:left; border-bottom:1px solid var(--line); }
+  td.r, th.r { text-align:right; }
+  .bar { height:6px; background:var(--line); border-radius:3px; margin-top:10px; } .bar i { display:block; height:100%; background:var(--ok); border-radius:3px; }
+  .hide { display:none; } .muted { color:var(--mute); font-size:13px; }
+  .login-head { text-align:center; margin-bottom:6px; } .login-head .logo-lg { display:inline-block; background:var(--brand); color:#fff; font-weight:800; font-size:22px; letter-spacing:2px; padding:6px 14px; border-radius:6px; }
+  .login-head h2 { margin:12px 0 2px; font-size:20px; } .login-head p { margin:0; color:var(--mute); font-size:13px; }
+  footer { text-align:center; color:var(--mute); font-size:12px; padding:18px 0 28px; }
+  .btn.photo { text-align:center; background:var(--brand); margin:4px 0 0; cursor:pointer; }
+  .manual { display:flex; gap:8px; margin-top:10px; } .manual input { flex:1; text-transform:uppercase; } .manual button { flex:none; width:auto; margin:0; padding:10px 16px; }
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="logo">ATD</span><div class="ttl"><b>ATD 台灣交流會</b><span id="evName">活動報到系統</span></div></div><small id="who"></small></header>
+
+<!-- 登入 -->
+<main id="login" class="hide">
+  <div class="card">
+    <div class="login-head"><span class="logo-lg">ATD</span><h2>工作人員登入</h2><p>ATD 台灣交流會・活動報到系統<br>僅限授權工作人員使用</p></div>
+    <div id="urlBox">
+      <label>系統網址</label>
+      <input id="inUrl" placeholder="https://script.google.com/macros/s/.../exec">
+    </div>
+    <label>工作人員通行碼</label>
+    <input id="inPin" type="password" inputmode="numeric" placeholder="請輸入主辦單位提供的通行碼">
+    <label>工作人員姓名（將記錄於報到紀錄）</label>
+    <input id="inStaff" placeholder="請輸入您的姓名">
+    <button class="btn" id="btnLogin">登入</button>
+    <p id="loginMsg" class="muted"></p>
+  </div>
+</main>
+
+<div id="app" class="hide">
+  <nav>
+    <button data-tab="scan" class="on">掃描</button>
+    <button data-tab="search">查詢</button>
+    <button data-tab="reg">現場報名</button>
+    <button data-tab="stats">統計</button>
+  </nav>
+  <main>
+    <section id="tab-scan">
+      <div id="reader"></div>
+      <p id="camMsg" class="muted"></p>
+      <label class="btn photo" for="inPhoto">拍照掃描 QR code</label>
+      <input id="inPhoto" type="file" accept="image/*" capture="environment" style="display:none">
+      <div id="reader-file" style="display:none"></div>
+      <div class="manual"><input id="inCode" placeholder="手動輸入報到碼（格式：ATD-XXXXXX）"><button class="btn" id="btnCode">報到</button></div>
+      <div id="scanResult"></div>
+    </section>
+
+    <section id="tab-search" class="hide">
+      <div class="card">
+        <label style="margin-top:0">查詢與會者：姓名、報到編號、手機末 3 碼以上、Email 或公司名稱</label>
+        <input id="inQ" type="search" placeholder="請輸入關鍵字">
+        <div id="searchResult" style="margin-top:8px"></div>
+      </div>
+    </section>
+
+    <section id="tab-reg" class="hide">
+      <div class="card">
+        <label style="margin-top:0">姓名 *</label><input id="rName" placeholder="與會者姓名">
+        <label>Email</label><input id="rEmail" type="email" placeholder="name@company.com">
+        <label>電話</label><input id="rPhone" type="tel" placeholder="09XXXXXXXX">
+        <label>公司</label><input id="rCompany" placeholder="公司或單位名稱">
+        <label>職稱</label><input id="rTitle">
+        <label>付費狀態</label><select id="rPaid"><option>未付費</option><option>已付費</option><option>免費</option></select>
+        <label>身分</label><select id="rRole"><option>一般</option><option>講師</option><option>得獎者</option><option>貴賓</option><option>媒體</option><option>工作人員</option></select>
+        <label>用餐需求</label><select id="rMeal"><option>葷食</option><option>素食</option><option>不吃牛肉</option><option>不拘</option></select>
+        <label>備註</label><input id="rNote" placeholder="選填">
+        <button class="btn" id="btnReg">新增並完成報到</button>
+        <div id="regResult"></div>
+      </div>
+    </section>
+
+    <section id="tab-stats" class="hide">
+      <div class="stat">
+        <div><div class="n" id="sChecked">-</div><div class="l">已報到</div></div>
+        <div><div class="n" id="sTotal">-</div><div class="l">總人數</div></div>
+        <div><div class="n" id="sRate">-</div><div class="l">報到率</div></div>
+      </div>
+      <div class="bar"><i id="sBar" style="width:0"></i></div>
+      <div class="card" style="margin-top:12px"><b>依付費狀態</b><div id="sPaid"></div></div>
+      <div class="card"><b>依身分</b><div id="sRole"></div></div>
+      <div class="card"><b>依票種</b><div id="sTicket"></div></div>
+      <button class="btn sec" id="btnStats">重新整理</button>
+      <button class="btn sec" id="btnLogout">登出</button>
+    </section>
+  </main>
+</div>
+<footer>© ATD 台灣交流會・活動報到系統</footer>
+
+<script>
+(function () {
+  var inGAS = typeof google !== 'undefined' && google.script && google.script.run;
+  var cfg = {}; try { cfg = JSON.parse(localStorage.getItem('checkin_cfg') || '{}'); } catch (e) {}
+  var DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbydJ36tNbn-2y1M5DdVf7qqHonekhTvLp4jSS-aYvBlqBXhAWi4sHsV1uxvgXWV88aVbw/exec';
+  function saveCfg(v) { try { v ? localStorage.setItem('checkin_cfg', JSON.stringify(v)) : localStorage.removeItem('checkin_cfg'); } catch (e) {} }
+  var $ = function (id) { return document.getElementById(id); };
+  var scanner = null, busy = false, lastCode = '', lastAt = 0;
+
+  function api(payload) {
+    payload.pin = cfg.pin; payload.staff = cfg.staff;
+    if (inGAS) return new Promise(function (ok, no) { google.script.run.withSuccessHandler(ok).withFailureHandler(no).api(payload); });
+    return fetch(cfg.url, { method: 'POST', body: JSON.stringify(payload) }).then(function (r) { return r.json(); });
+  }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function beep(ok) {
+    try { if (navigator.vibrate) navigator.vibrate(ok ? 80 : [80, 60, 80]);
+      var a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator();
+      o.frequency.value = ok ? 880 : 300; o.connect(a.destination); o.start(); o.stop(a.currentTime + 0.15);
+    } catch (e) {}
+  }
+  function pills(p) {
+    return '<span class="pill ' + (p.paid === '未付費' ? 'unpaid' : '') + '">' + esc(p.paid || '-') + '</span>' +
+      '<span class="pill">' + esc(p.role || '-') + '</span>' + (p.meal ? '<span class="pill">' + esc(p.meal) + '</span>' : '') + (p.tags ? '<span class="pill">' + esc(p.tags) + '</span>' : '');
+  }
+  function resultHtml(r) {
+    if (!r.ok) return '<div class="result err"><div class="big">✕ 無法報到</div>' + esc(r.error) + '</div>';
+    var p = r.person;
+    var sub = (p.no ? '編號 ' + esc(p.no) + '｜' : '') + esc(p.company) + (p.title ? '・' + esc(p.title) : '');
+    if (r.already) return '<div class="result warn"><div>⚠ 已經報到過了（' + esc(p.time) + (p.staff ? '，' + esc(p.staff) : '') + '）</div><div class="big">' + esc(p.name) + '</div>' + sub + '<div>' + pills(p) + '</div></div>';
+    return '<div class="result ok"><div>✓ 報到成功 ' + esc(p.time) + '</div><div class="big">' + esc(p.name) + '</div>' + sub + '<div>' + pills(p) + '</div>' +
+      (p.paid === '未付費' ? '<div style="margin-top:8px;font-weight:700">此位與會者尚未完成付費，請引導至繳費處</div>' : '') + '</div>';
+  }
+
+  // ---- 登入 ----
+  function showLogin(msg) {
+    $('login').classList.remove('hide'); $('app').classList.add('hide');
+    if (inGAS || DEFAULT_URL) $('urlBox').classList.add('hide');
+    $('inUrl').value = cfg.url || DEFAULT_URL; $('inStaff').value = cfg.staff || '';
+    $('loginMsg').textContent = msg || '';
+  }
+  $('btnLogin').onclick = function () {
+    cfg = { url: $('inUrl').value.trim() || DEFAULT_URL, pin: $('inPin').value.trim(), staff: $('inStaff').value.trim() };
+    if (!inGAS && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(cfg.url)) { $('loginMsg').textContent = '系統網址格式不對，應為 https://script.google.com/macros/s/.../exec'; return; }
+    if (!cfg.staff) { $('loginMsg').textContent = '請填寫工作人員姓名'; return; }
+    $('btnLogin').disabled = true; $('loginMsg').textContent = '連線中…';
+    api({ action: 'ping' }).then(function (r) {
+      $('btnLogin').disabled = false;
+      if (!r.ok) { $('loginMsg').textContent = r.error; return; }
+      saveCfg(cfg);
+      start(r.event);
+    }).catch(function (e) { $('btnLogin').disabled = false; $('loginMsg').textContent = '連線失敗：' + e; });
+  };
+  $('btnLogout').onclick = function () { saveCfg(null); stopCam(); cfg = {}; $('inPin').value = ''; showLogin('已登出'); };
+
+  function start(evName) {
+    $('login').classList.add('hide'); $('app').classList.remove('hide');
+    if (evName && !/請填寫/.test(evName)) $('evName').textContent = evName;
+    $('who').textContent = cfg.staff;
+    switchTab('scan');
+  }
+
+  // ---- 分頁 ----
+  function switchTab(t) {
+    document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
+    ['scan', 'search', 'reg', 'stats'].forEach(function (x) { $('tab-' + x).classList.toggle('hide', x !== t); });
+    if (t === 'scan') startCam(); else stopCam();
+    if (t === 'stats') loadStats();
+    if (t === 'search') $('inQ').focus();
+  }
+  document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { switchTab(b.dataset.tab); }; });
+
+  // ---- 掃描 ----
+  function startCam() {
+    if (scanner || typeof Html5Qrcode === 'undefined') { if (typeof Html5Qrcode === 'undefined') $('camMsg').textContent = '掃描元件載入失敗，請用下方手動輸入或「查詢」。'; return; }
+    scanner = new Html5Qrcode('reader');
+    scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 230, height: 230 } }, onScan)
+      .then(function () { $('camMsg').textContent = '請將與會者的 QR code 對準框內，系統將自動完成報到'; })
+      .catch(function (e) { scanner = null; $('reader').style.display = 'none'; $('camMsg').textContent = '此瀏覽器無法即時開啟相機，請按下方「拍照掃描」拍下 QR code，即可完成報到。'; });
+  }
+  function stopCam() { if (scanner) { var s = scanner; scanner = null; s.stop().catch(function () {}); } }
+  function onScan(text) {
+    var code = String(text).trim().toUpperCase(), now = Date.now();
+    if (busy || (code === lastCode && now - lastAt < 4000)) return; // 避免同一張連續觸發
+    lastCode = code; lastAt = now;
+    doCheckin(code, '掃碼', $('scanResult'));
+  }
+  function doCheckin(code, method, box) {
+    busy = true;
+    box.innerHTML = '<p class="muted">處理中…</p>';
+    return api({ action: 'checkin', code: code, method: method }).then(function (r) {
+      busy = false; box.innerHTML = resultHtml(r); beep(r.ok && !r.already); return r;
+    }).catch(function (e) { busy = false; box.innerHTML = resultHtml({ ok: false, error: '連線失敗，請再試一次（' + e + '）' }); beep(false); });
+  }
+  // 拍照掃描（相機無法即時開啟時的備用方式）
+  function shrink(file, max) {
+    return new Promise(function (ok) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        var k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        c.toBlob(function (b) { ok(b ? new File([b], 'qr.jpg', { type: 'image/jpeg' }) : file); }, 'image/jpeg', 0.9);
+      };
+      img.onerror = function () { ok(file); };
+      img.src = url;
+    });
+  }
+  $('inPhoto').onchange = function () {
+    var f = this.files && this.files[0]; this.value = '';
+    if (!f || busy) return;
+    if (typeof Html5Qrcode === 'undefined') { $('scanResult').innerHTML = resultHtml({ ok: false, error: '掃描元件載入失敗，請改用手動輸入或「查詢」' }); return; }
+    $('scanResult').innerHTML = '<p class="muted">辨識中…</p>';
+    var fileScanner = new Html5Qrcode('reader-file');
+    shrink(f, 1200).then(function (small) { return fileScanner.scanFile(small, false); })
+      .then(function (text) { doCheckin(String(text).trim().toUpperCase(), '拍照掃描', $('scanResult')); })
+      .catch(function () { $('scanResult').innerHTML = resultHtml({ ok: false, error: '讀不到 QR code，請靠近一點、對焦清楚後再拍一次' }); beep(false); })
+      .then(function () { try { fileScanner.clear(); } catch (e) {} });
+  };
+  $('btnCode').onclick = function () { var c = $('inCode').value.trim(); if (c) { doCheckin(c, '手動輸入', $('scanResult')); $('inCode').value = ''; } };
+  $('inCode').onkeydown = function (e) { if (e.key === 'Enter') $('btnCode').click(); };
+
+  // ---- 查詢 ----
+  var qTimer = null;
+  $('inQ').oninput = function () { clearTimeout(qTimer); qTimer = setTimeout(runSearch, 350); };
+  function runSearch() {
+    var q = $('inQ').value.trim(); var box = $('searchResult');
+    if (!q) { box.innerHTML = ''; return; }
+    box.innerHTML = '<p class="muted">搜尋中…</p>';
+    api({ action: 'search', q: q }).then(function (r) {
+      if (!r.ok) { box.innerHTML = resultHtml(r); return; }
+      if (!r.results.length) { box.innerHTML = '<p class="muted">查無符合的與會者，請改用其他關鍵字，或至「現場報名」新增。</p>'; return; }
+      box.innerHTML = r.results.map(function (p) {
+        return '<div class="row"><div class="who"><b>' + esc(p.name) + '</b><div>' + esc(p.company) + (p.title ? '・' + esc(p.title) : '') + '</div>' +
+          '<div>' + (p.no ? '編號 ' + esc(p.no) + '・' : '') + '<span class="' + (p.paid === '未付費' ? 'tag-unpaid' : '') + '">' + esc(p.paid) + '</span>・' + esc(p.role) + '・電話末碼 ' + esc(String(p.phone).slice(-3)) + '</div></div>' +
+          (p.checked ? '<span class="done">✓ 已報到 ' + esc(p.time) + '</span>' : '<button data-code="' + esc(p.code) + '">報到</button>') + '</div>';
+      }).join('') + (r.more ? '<p class="muted">結果超過 30 筆，請輸入更完整的關鍵字。</p>' : '');
+      box.querySelectorAll('button[data-code]').forEach(function (b) {
+        b.onclick = function () {
+          b.disabled = true;
+          api({ action: 'checkin', code: b.dataset.code, method: '查詢' }).then(function (r) {
+            beep(r.ok && !r.already);
+            b.outerHTML = r.ok ? '<span class="done">✓ 已報到 ' + esc(r.person.time) + '</span>' : '<span class="tag-unpaid">' + esc(r.error) + '</span>';
+          });
+        };
+      });
+    }).catch(function (e) { box.innerHTML = resultHtml({ ok: false, error: '連線失敗（' + e + '）' }); });
+  }
+
+  // ---- 現場報名 ----
+  $('btnReg').onclick = function () {
+    var p = { name: $('rName').value.trim(), email: $('rEmail').value.trim(), phone: $('rPhone').value.trim(), company: $('rCompany').value.trim(),
+      title: $('rTitle').value.trim(), paid: $('rPaid').value, role: $('rRole').value, meal: $('rMeal').value, note: $('rNote').value.trim() };
+    if (!p.name) { $('regResult').innerHTML = resultHtml({ ok: false, error: '請填寫姓名' }); return; }
+    $('btnReg').disabled = true;
+    api({ action: 'register', person: p }).then(function (r) {
+      $('btnReg').disabled = false; $('regResult').innerHTML = resultHtml(r); beep(r.ok);
+      if (r.ok) ['rName', 'rEmail', 'rPhone', 'rCompany', 'rTitle', 'rNote'].forEach(function (id) { $(id).value = ''; });
+    }).catch(function (e) { $('btnReg').disabled = false; $('regResult').innerHTML = resultHtml({ ok: false, error: '連線失敗（' + e + '）' }); });
+  };
+
+  // ---- 統計 ----
+  function table(obj) {
+    var keys = Object.keys(obj).sort();
+    if (!keys.length) return '<p class="muted">無資料</p>';
+    return '<table><tr><th>類別</th><th class="r">報到 / 人數</th><th class="r">報到率</th></tr>' + keys.map(function (k) {
+      var v = obj[k]; return '<tr><td>' + esc(k) + '</td><td class="r">' + v.checked + ' / ' + v.total + '</td><td class="r">' + (v.total ? (v.checked / v.total * 100).toFixed(1) : '0.0') + '%</td></tr>';
+    }).join('') + '</table>';
+  }
+  function loadStats() {
+    api({ action: 'stats' }).then(function (r) {
+      if (!r.ok) return;
+      var rate = r.total ? r.checked / r.total * 100 : 0;
+      $('sChecked').textContent = r.checked; $('sTotal').textContent = r.total; $('sRate').textContent = rate.toFixed(1) + '%';
+      $('sBar').style.width = rate + '%'; $('sPaid').innerHTML = table(r.byPaid); $('sRole').innerHTML = table(r.byRole); $('sTicket').innerHTML = table(r.byTicket || {});
+    });
+  }
+  $('btnStats').onclick = loadStats;
+
+  // ---- 啟動 ----
+  if (cfg.pin && cfg.staff && (inGAS || cfg.url)) {
+    api({ action: 'ping' }).then(function (r) { r.ok ? start(r.event) : showLogin(r.error); }).catch(function () { showLogin('連線失敗，請重新登入'); });
+  } else showLogin();
+})();
+</script>
+</body>
+</html>
