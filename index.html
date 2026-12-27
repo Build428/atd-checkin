@@ -60,7 +60,7 @@
       <input id="inUrl" placeholder="https://script.google.com/macros/s/.../exec">
     </div>
     <label>工作人員通行碼</label>
-    <input id="inPin" type="password" inputmode="numeric" placeholder="請輸入主辦單位提供的通行碼">
+    <input id="inPin" type="password" autocapitalize="characters" autocomplete="off" placeholder="請輸入主辦單位提供的通行碼">
     <label>工作人員姓名（將記錄於報到紀錄）</label>
     <input id="inStaff" placeholder="請輸入您的姓名">
     <button class="btn" id="btnLogin">登入</button>
@@ -177,15 +177,17 @@
       $('btnLogin').disabled = false;
       if (!r.ok) { $('loginMsg').textContent = r.error; return; }
       saveCfg(cfg);
-      start(r.event);
+      start(r.event, r.role);
     }).catch(function (e) { $('btnLogin').disabled = false; $('loginMsg').textContent = '連線失敗：' + e; });
   };
   $('btnLogout').onclick = function () { saveCfg(null); stopCam(); cfg = {}; $('inPin').value = ''; showLogin('已登出'); };
 
-  function start(evName) {
+  function start(evName, role) {
     $('login').classList.add('hide'); $('app').classList.remove('hide');
     if (evName && !/請填寫/.test(evName)) $('evName').textContent = evName;
-    $('who').textContent = cfg.staff;
+    var vol = role === 'volunteer';
+    document.querySelector('nav button[data-tab="stats"]').classList.toggle('hide', vol);
+    $('who').textContent = cfg.staff + (vol ? '（志工）' : '');
     switchTab('scan');
   }
 
@@ -308,7 +310,7 @@
 
   // ---- 啟動 ----
   if (cfg.pin && cfg.staff && (inGAS || cfg.url)) {
-    api({ action: 'ping' }).then(function (r) { r.ok ? start(r.event) : showLogin(r.error); }).catch(function () { showLogin('連線失敗，請重新登入'); });
+    api({ action: 'ping' }).then(function (r) { r.ok ? start(r.event, r.role) : showLogin(r.error); }).catch(function () { showLogin('連線失敗，請重新登入'); });
   } else showLogin();
 })();
 </script>
