@@ -117,9 +117,7 @@
         <div><div class="n" id="sRate">-</div><div class="l">報到率</div></div>
       </div>
       <div class="bar"><i id="sBar" style="width:0"></i></div>
-      <div class="card" style="margin-top:12px"><b>依付費狀態</b><div id="sPaid"></div></div>
-      <div class="card"><b>依身分</b><div id="sRole"></div></div>
-      <div class="card"><b>依票種</b><div id="sTicket"></div></div>
+      <div class="card" style="margin-top:12px"><b>依票種</b><div id="sTicket"></div></div>
       <button class="btn sec" id="btnStats">重新整理</button>
       <button class="btn sec" id="btnLogout">登出</button>
     </section>
@@ -303,7 +301,7 @@
       if (!r.ok) return;
       var rate = r.total ? r.checked / r.total * 100 : 0;
       $('sChecked').textContent = r.checked; $('sTotal').textContent = r.total; $('sRate').textContent = rate.toFixed(1) + '%';
-      $('sBar').style.width = rate + '%'; $('sPaid').innerHTML = table(r.byPaid); $('sRole').innerHTML = table(r.byRole); $('sTicket').innerHTML = table(r.byTicket || {});
+      $('sBar').style.width = rate + '%'; $('sTicket').innerHTML = table(r.byTicket || {});
     });
   }
   $('btnStats').onclick = loadStats;
