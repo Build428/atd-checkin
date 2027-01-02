@@ -45,6 +45,12 @@
   .login-head h2 { margin:12px 0 2px; font-size:20px; } .login-head p { margin:0; color:var(--mute); font-size:13px; }
   footer { text-align:center; color:var(--mute); font-size:12px; padding:18px 0 28px; }
   .btn.photo { text-align:center; background:var(--brand); margin:4px 0 0; cursor:pointer; }
+  .deskbar { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:12px; }
+  .deskbar .top { display:flex; align-items:center; gap:10px; } .deskbar select { width:auto; flex:1; padding:8px 10px; font-size:15px; }
+  .deskbar .prog { font-size:14px; margin-top:8px; display:flex; justify-content:space-between; align-items:center; }
+  .deskbar .prog b { font-size:20px; } .linkbtn { border:0; background:none; color:var(--ink); text-decoration:underline; font-size:14px; padding:4px 0; }
+  .deskwarn { margin-top:8px; background:#fff; color:var(--warn); border-radius:8px; padding:8px 10px; font-weight:700; }
+  .help { font-size:14px; line-height:1.7; } .help ol { margin:6px 0 0; padding-left:20px; }
   .manual { display:flex; gap:8px; margin-top:10px; } .manual input { flex:1; text-transform:uppercase; } .manual button { flex:none; width:auto; margin:0; padding:10px 16px; }
 </style>
 </head>
@@ -61,7 +67,7 @@
     </div>
     <label>工作人員通行碼</label>
     <input id="inPin" type="password" autocapitalize="characters" autocomplete="off" placeholder="請輸入主辦單位提供的通行碼">
-    <label>工作人員姓名（將記錄於報到紀錄）</label>
+    <label>姓名（將記錄於報到紀錄；志工請填報名時的中文姓名）</label>
     <input id="inStaff" placeholder="請輸入您的姓名">
     <button class="btn" id="btnLogin">登入</button>
     <p id="loginMsg" class="muted"></p>
@@ -77,6 +83,21 @@
   </nav>
   <main>
     <section id="tab-scan">
+      <div class="deskbar" id="deskBar">
+        <div class="top"><b style="white-space:nowrap">我的報到台</b><select id="selDesk"></select></div>
+        <div class="prog" id="deskProg"></div>
+        <div id="deskPending" class="hide" style="margin-top:6px"></div>
+        <details id="volHelp" class="help hide" style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px">
+          <summary><b>志工報到步驟</b></summary>
+          <ol>
+            <li>請與會者出示信中的 QR Code，對準鏡頭（或按「拍照掃描」）。</li>
+            <li>綠色＝報到成功，發識別證。黃色＝已報到過。紅色＝查不到，改用「查詢」找姓名或手機末碼。</li>
+            <li>出現「屬於報到台 X」的提示時，報到已完成，請引導對方到該台。</li>
+            <li>顯示「尚未付費」時，請對方找工作人員處理。</li>
+            <li>名單上找不到的人，請到「現場報名」新增。</li>
+          </ol>
+        </details>
+      </div>
       <div id="reader"></div>
       <p id="camMsg" class="muted"></p>
       <label class="btn photo" for="inPhoto">拍照掃描 QR code</label>
@@ -148,15 +169,16 @@
   }
   function pills(p) {
     return '<span class="pill ' + (p.paid === '未付費' ? 'unpaid' : '') + '">' + esc(p.paid || '-') + '</span>' +
-      '<span class="pill">' + esc(p.role || '-') + '</span>' + (p.meal ? '<span class="pill">' + esc(p.meal) + '</span>' : '') + (p.tags ? '<span class="pill">' + esc(p.tags) + '</span>' : '');
+      (p.desk ? '<span class="pill">報到台 ' + esc(p.desk) + '</span>' : '') + '<span class="pill">' + esc(p.role || '-') + '</span>' + (p.meal ? '<span class="pill">' + esc(p.meal) + '</span>' : '') + (p.tags ? '<span class="pill">' + esc(p.tags) + '</span>' : '');
   }
   function resultHtml(r) {
     if (!r.ok) return '<div class="result err"><div class="big">✕ 無法報到</div>' + esc(r.error) + '</div>';
     var p = r.person;
     var sub = (p.no ? '編號 ' + esc(p.no) + '｜' : '') + esc(p.company) + (p.title ? '・' + esc(p.title) : '');
-    if (r.already) return '<div class="result warn"><div>⚠ 已經報到過了（' + esc(p.time) + (p.staff ? '，' + esc(p.staff) : '') + '）</div><div class="big">' + esc(p.name) + '</div>' + sub + '<div>' + pills(p) + '</div></div>';
+    var dw = (cfg.desk && p.desk && p.desk !== cfg.desk) ? '<div class="deskwarn">此位屬於報到台 ' + esc(p.desk) + deskRangeTxt(p.desk) + '，報到已完成，請引導至該台</div>' : '';
+    if (r.already) return '<div class="result warn"><div>⚠ 已經報到過了（' + esc(p.time) + (p.staff ? '，' + esc(p.staff) : '') + '）</div><div class="big">' + esc(p.name) + '</div>' + sub + '<div>' + pills(p) + '</div>' + dw + '</div>';
     return '<div class="result ok"><div>✓ 報到成功 ' + esc(p.time) + '</div><div class="big">' + esc(p.name) + '</div>' + sub + '<div>' + pills(p) + '</div>' +
-      (p.paid === '未付費' ? '<div style="margin-top:8px;font-weight:700">此位與會者尚未完成付費，請引導至繳費處</div>' : '') + '</div>';
+      (p.paid === '未付費' ? '<div style="margin-top:8px;font-weight:700">此位與會者尚未完成付費，請引導至繳費處</div>' : '') + dw + '</div>';
   }
 
   // ---- 登入 ----
@@ -175,12 +197,21 @@
       $('btnLogin').disabled = false;
       if (!r.ok) { $('loginMsg').textContent = r.error; return; }
       saveCfg(cfg);
-      start(r.event, r.role);
+      start(r.event, r.role, r);
     }).catch(function (e) { $('btnLogin').disabled = false; $('loginMsg').textContent = '連線失敗：' + e; });
   };
   $('btnLogout').onclick = function () { saveCfg(null); stopCam(); cfg = {}; $('inPin').value = ''; showLogin('已登出'); };
 
-  function start(evName, role) {
+  var DESKS = [];
+  function deskRangeTxt(d) { for (var i = 0; i < DESKS.length; i++) if (DESKS[i].desk === d) return '（' + DESKS[i].range + '）'; return ''; }
+  function start(evName, role, r) {
+    r = r || {}; DESKS = r.desks || [];
+    if (!cfg.desk && r.myDesk) { cfg.desk = r.myDesk; saveCfg(cfg); }
+    $('selDesk').innerHTML = '<option value="">不指定（全部）</option>' + DESKS.map(function (d) { return '<option value="' + esc(d.desk) + '">報到台 ' + esc(d.desk) + '（編號 ' + esc(d.range) + '）</option>'; }).join('');
+    $('selDesk').value = cfg.desk || '';
+    $('deskBar').classList.toggle('hide', !DESKS.length);
+    $('volHelp').classList.toggle('hide', role !== 'volunteer');
+    loadDesk();
     $('login').classList.add('hide'); $('app').classList.remove('hide');
     if (evName && !/請填寫/.test(evName)) $('evName').textContent = evName;
     var vol = role === 'volunteer';
@@ -218,7 +249,7 @@
     busy = true;
     box.innerHTML = '<p class="muted">處理中…</p>';
     return api({ action: 'checkin', code: code, method: method }).then(function (r) {
-      busy = false; box.innerHTML = resultHtml(r); beep(r.ok && !r.already); return r;
+      busy = false; box.innerHTML = resultHtml(r); beep(r.ok && !r.already); if (r.ok && !r.already) loadDesk(); return r;
     }).catch(function (e) { busy = false; box.innerHTML = resultHtml({ ok: false, error: '連線失敗，請再試一次（' + e + '）' }); beep(false); });
   }
   // 拍照掃描（相機無法即時開啟時的備用方式）
@@ -249,6 +280,27 @@
   $('btnCode').onclick = function () { var c = $('inCode').value.trim(); if (c) { doCheckin(c, '手動輸入', $('scanResult')); $('inCode').value = ''; } };
   $('inCode').onkeydown = function (e) { if (e.key === 'Enter') $('btnCode').click(); };
 
+  // ---- 我的報到台 ----
+  var showPending = false;
+  $('selDesk').onchange = function () { cfg.desk = this.value; saveCfg(cfg); showPending = false; loadDesk(); };
+  function loadDesk() {
+    var prog = $('deskProg'), list = $('deskPending');
+    if (!cfg.desk) { prog.innerHTML = '<span class="muted">選擇你負責的報到台，就能看到本台進度和未報到名單</span>'; list.classList.add('hide'); return; }
+    api({ action: 'desk', desk: cfg.desk }).then(function (r) {
+      if (!r.ok) { prog.innerHTML = '<span class="muted">' + esc(r.error) + '</span>'; return; }
+      prog.innerHTML = '<span>本台已報到 <b>' + r.checked + '</b> / ' + r.total + ' 人</span>' +
+        (r.pending.length ? '<button class="linkbtn" id="btnPending">' + (showPending ? '收起名單' : '未報到名單（' + r.pending.length + '）') + '</button>' : '<span style="color:var(--ok)">✓ 全部到齊</span>');
+      list.innerHTML = r.pending.map(function (p) {
+        return '<div class="row"><div class="who"><b>' + esc(p.no) + ' ' + esc(p.name) + '</b><div>' + esc(p.company) + (p.paid === '未付費' ? '・<span class="tag-unpaid">未付費</span>' : '') + '</div></div><button data-code="' + esc(p.code) + '">報到</button></div>';
+      }).join('');
+      list.classList.toggle('hide', !showPending || !r.pending.length);
+      if ($('btnPending')) $('btnPending').onclick = function () { showPending = !showPending; loadDesk(); };
+      list.querySelectorAll('button[data-code]').forEach(function (b) {
+        b.onclick = function () { b.disabled = true; doCheckin(b.dataset.code, '未報到名單', $('scanResult')).then(function () { $('scanResult').scrollIntoView({ block: 'center' }); }); };
+      });
+    }).catch(function () {});
+  }
+
   // ---- 查詢 ----
   var qTimer = null;
   $('inQ').oninput = function () { clearTimeout(qTimer); qTimer = setTimeout(runSearch, 350); };
@@ -261,7 +313,7 @@
       if (!r.results.length) { box.innerHTML = '<p class="muted">查無符合的與會者，請改用其他關鍵字，或至「現場報名」新增。</p>'; return; }
       box.innerHTML = r.results.map(function (p) {
         return '<div class="row"><div class="who"><b>' + esc(p.name) + '</b><div>' + esc(p.company) + (p.title ? '・' + esc(p.title) : '') + '</div>' +
-          '<div>' + (p.no ? '編號 ' + esc(p.no) + '・' : '') + '<span class="' + (p.paid === '未付費' ? 'tag-unpaid' : '') + '">' + esc(p.paid) + '</span>・' + esc(p.role) + '・電話末碼 ' + esc(String(p.phone).slice(-3)) + '</div></div>' +
+          '<div>' + (p.no ? '編號 ' + esc(p.no) + '・' : '') + '<span class="' + (p.paid === '未付費' ? 'tag-unpaid' : '') + '">' + esc(p.paid) + '</span>・' + esc(p.role) + (p.desk ? '・報到台 ' + esc(p.desk) : '') + '・電話末碼 ' + esc(String(p.phone).slice(-3)) + '</div></div>' +
           (p.checked ? '<span class="done">✓ 已報到 ' + esc(p.time) + '</span>' : '<button data-code="' + esc(p.code) + '">報到</button>') + '</div>';
       }).join('') + (r.more ? '<p class="muted">結果超過 30 筆，請輸入更完整的關鍵字。</p>' : '');
       box.querySelectorAll('button[data-code]').forEach(function (b) {
@@ -269,6 +321,7 @@
           b.disabled = true;
           api({ action: 'checkin', code: b.dataset.code, method: '查詢' }).then(function (r) {
             beep(r.ok && !r.already);
+            if (r.ok && !r.already) loadDesk();
             b.outerHTML = r.ok ? '<span class="done">✓ 已報到 ' + esc(r.person.time) + '</span>' : '<span class="tag-unpaid">' + esc(r.error) + '</span>';
           });
         };
@@ -308,7 +361,7 @@
 
   // ---- 啟動 ----
   if (cfg.pin && cfg.staff && (inGAS || cfg.url)) {
-    api({ action: 'ping' }).then(function (r) { r.ok ? start(r.event, r.role) : showLogin(r.error); }).catch(function () { showLogin('連線失敗，請重新登入'); });
+    api({ action: 'ping' }).then(function (r) { r.ok ? start(r.event, r.role, r) : showLogin(r.error); }).catch(function () { showLogin('連線失敗，請重新登入'); });
   } else showLogin();
 })();
 </script>
